@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Project 3 — Drawing Program: Circle, Polygon &amp; Move</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;700&display=swap');
+    :root {
+      --bg:#050d1a;--panel:rgba(255,255,255,.055);--line:rgba(108,180,238,.18);
+      --text:#f0f8ff;--muted:#8aa5c4;--soft:#2d4458;
+      --accent:#6CB4EE;--gold:#3498db;--red:#C0392B;--forest:#1A5490;--blue:#5B9BD5;
+      --shadow:0 24px 60px rgba(0,0,0,.55);--radius:10px;
+      font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif;
+    }
+    *{box-sizing:border-box;}
+    html,body{height:100%;margin:0;overflow:hidden;}
+    body{color:var(--text);background:radial-gradient(circle at 18% 8%,rgba(26,84,144,.35),transparent 36%),radial-gradient(circle at 82% 6%,rgba(108,180,238,.14),transparent 30%),radial-gradient(circle at 50% 90%,rgba(52,152,219,.10),transparent 40%),linear-gradient(160deg,#050d1a 0%,#0a1530 50%,#02060f 100%);}
+    button{font:inherit;color:inherit;}
+    .deck{height:100vh;display:grid;grid-template-rows:1fr auto;}
+    .slides{position:relative;min-height:0;}
+    .slide{position:absolute;inset:0;padding:clamp(20px,3.5vw,50px);display:grid;grid-template-rows:auto 1fr;gap:18px;opacity:0;pointer-events:none;
+      transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1),filter .4s ease;
+      transform:translateX(48px) scale(.97);filter:blur(6px);
+    }
+    .slide.active{opacity:1;pointer-events:auto;transform:none;filter:blur(0);}
+    .slide.active .slide-head, .slide.active .content > *{animation: slideContentIn .8s cubic-bezier(.16,1,.3,1) both;}
+    .slide.active .content > *:nth-child(2){animation-delay: .1s;}
+    .slide.active .content > *:nth-child(3){animation-delay: .2s;}
+    .slide.active .content > *:nth-child(4){animation-delay: .3s;}
+    @keyframes slideContentIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:none;}}
+    .slide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:14px;}
+    .kicker{margin:0 0 6px;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 0 18px rgba(108,180,238,.4);}
+    h1,h2,h3{margin:0;letter-spacing:-.01em;}
+    h1{font-size:clamp(36px,6vw,76px);line-height:.95;max-width:960px;}
+    h2{font-size:clamp(26px,3.5vw,48px);line-height:1.05;}
+    h3{font-size:clamp(16px,1.8vw,22px);}
+    p{margin:0;color:var(--muted);font-size:clamp(15px,1.3vw,19px);line-height:1.5;}
+    .slide-no{color:var(--soft);font-weight:800;font-size:14px;white-space:nowrap;}
+    .content{min-height:0;display:grid;gap:16px;align-content:center;}
+    .two{grid-template-columns:1fr 1fr;align-items:stretch;}
+    .three{grid-template-columns:repeat(3,1fr);}
+    .four{grid-template-columns:repeat(4,1fr);}
+    .split-wide{grid-template-columns:1.1fr .9fr;}
+    .grid{display:grid;gap:14px;}
+    .panel{border:1px solid var(--line);background:var(--panel);box-shadow:var(--shadow);border-radius:var(--radius);padding:clamp(14px,1.8vw,24px);min-width:0;overflow:auto;}
+    .panel h3{margin-bottom:8px;}
+    .panel p+p{margin-top:8px;}
+    .accent-green{border-color:rgba(26,84,144,.55);}
+    .accent-moss{border-color:rgba(108,180,238,.45);}
+    .accent-orange{border-color:rgba(52,152,219,.45);}
+    .accent-red{border-color:rgba(192,57,43,.45);}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;}
+    .pill{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:999px;padding:8px 14px;color:var(--text);font-size:14px;font-weight:700;}
+    .big-number{display:block;color:var(--text);font-size:clamp(30px,4.5vw,58px);line-height:1;font-weight:850;margin-bottom:6px;}
+    .label{color:var(--muted);font-size:14px;line-height:1.35;}
+    .list{display:grid;gap:11px;margin:0;padding:0;list-style:none;}
+    .list li{display:flex;gap:10px;color:var(--muted);line-height:1.55;font-size:clamp(13px,1.15vw,16px);}
+    .list li::before{content:"";min-width:8px;width:8px;height:8px;border-radius:50%;margin-top:8px;flex-shrink:0;background:var(--accent);box-shadow:0 0 16px rgba(108,180,238,.6);}
+    .code-block{font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:var(--radius);padding:14px;color:#cce4f8;font-size:clamp(11px,.92vw,14px);line-height:1.55;white-space:pre-wrap;overflow:auto;max-height:100%;tab-size:4;}
+    .pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+    .step{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:var(--radius);padding:14px;min-height:100px;}
+    .step strong{display:block;margin-bottom:6px;color:var(--text);}
+    .step span{color:var(--muted);font-size:13px;line-height:1.35;}
+    .table{width:100%;border-collapse:collapse;color:var(--muted);font-size:clamp(13px,1.1vw,16px);}
+    .table th,.table td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px;}
+    .table th{color:var(--text);}
+
+    /* NEW badge */
+    .new-badge{
+      display:inline-block;padding:2px 8px;border-radius:4px;
+      background:rgba(108,180,238,.22);color:var(--accent);
+      font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;letter-spacing:.05em;
+      border:1px solid rgba(108,180,238,.5);
+    }
+
+    /* Feature card */
+    .feature-card{
+      border:2px solid var(--accent);border-radius:12px;padding:16px;
+      background:rgba(108,180,238,.04);transition:all .3s;
+      box-shadow:0 0 24px rgba(108,180,238,.08);
+    }
+    .feature-card .feat-icon{font-size:32px;line-height:1;margin-bottom:8px;}
+    .feature-card h3{color:var(--accent);margin-bottom:6px;}
+    .feature-card .feat-meta{color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;}
+
+    /* MVC diagram */
+    .mvc-diagram{
+      display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:center;
+    }
+    .mvc-box{
+      border:2px solid var(--accent);border-radius:12px;padding:16px;
+      background:rgba(108,180,238,.05);text-align:center;
+      box-shadow:0 0 24px rgba(108,180,238,.08);
+    }
+    .mvc-box h3{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:16px;margin-bottom:8px;}
+    .mvc-box-icon{font-size:36px;line-height:1;margin-bottom:8px;}
+    .mvc-arrow{
+      font-family:'JetBrains Mono',monospace;font-size:24px;color:var(--accent);
+      text-align:center;text-shadow:0 0 12px rgba(108,180,238,.5);
+    }
+
+    /* Sequence diagram */
+    .seq-diagram{
+      font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;
+      color:#f0f8ff;background:rgba(0,0,0,.35);padding:18px;border-radius:8px;
+      border:1px solid rgba(108,180,238,.15);
+      white-space:pre;overflow-x:auto;
+    }
+
+    /* DEMO SLIDES */
+    .demo-slide{--neon-cyan:#6CB4EE;--neon-magenta:#FF6B9D;--neon-green:#39ff14;--neon-amber:#3498db;--neon-red:#ff6b5e;}
+    .demo-slide .kicker{color:var(--neon-cyan);text-shadow:0 0 14px rgba(108,180,238,.5);}
+    .demo-slide h2{
+      background: linear-gradient(90deg, #fff 0%, var(--neon-cyan) 50%, var(--neon-magenta) 75%, #fff 100%);
+      background-size: 200% 100%;-webkit-background-clip: text;background-clip: text;color: transparent;
+      animation: titleShimmer 6s ease-in-out infinite;
+    }
+    @keyframes titleShimmer{0%,100%{background-position: 0% 50%;}50%{background-position: 100% 50%;}}
+    .live-dot{
+      display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--neon-magenta);
+      margin-right:8px;box-shadow:0 0 10px var(--neon-magenta),0 0 20px var(--neon-magenta);
+      animation:livePulse 1.4s ease-in-out infinite;vertical-align:middle;
+    }
+    @keyframes livePulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.85);}}
+    .cyber-stage{
+      position:relative;border-radius:12px;padding:clamp(14px,1.8vw,20px);
+      background:radial-gradient(ellipse at top right,rgba(108,180,238,.10),transparent 50%),radial-gradient(ellipse at bottom left,rgba(52,152,219,.07),transparent 50%),linear-gradient(180deg,#050d1a 0%,#02060f 100%);
+      border:1px solid rgba(108,180,238,.22);
+      box-shadow:inset 0 1px 0 rgba(108,180,238,.12),0 0 60px rgba(108,180,238,.08),0 24px 60px rgba(0,0,0,.5);
+      overflow:hidden;
+    }
+    .cyber-grid{
+      position:absolute;inset:0;pointer-events:none;
+      background-image:linear-gradient(rgba(108,180,238,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(108,180,238,.05) 1px,transparent 1px);
+      background-size:32px 32px;
+      mask-image:radial-gradient(ellipse at center,black 30%,transparent 75%);
+      -webkit-mask-image:radial-gradient(ellipse at center,black 30%,transparent 75%);
+    }
+
+    /* DRAWING CANVAS DEMO */
+    .draw-stage{position:relative;z-index:1;display:grid;grid-template-rows:auto 1fr auto;gap:8px;}
+    .draw-toolbar{
+      display:flex;gap:6px;flex-wrap:wrap;padding:8px;align-items:center;
+      background:rgba(0,0,0,.5);border:1px solid rgba(108,180,238,.2);border-radius:8px;
+      font-family:'JetBrains Mono',monospace;font-size:11px;
+    }
+    .draw-tool-btn{
+      padding:6px 12px;border:1px solid rgba(108,180,238,.3);border-radius:6px;
+      background:rgba(0,0,0,.4);color:var(--neon-cyan);cursor:pointer;transition:all .2s;
+      font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+    }
+    .draw-tool-btn:hover{background:rgba(108,180,238,.12);border-color:var(--neon-cyan);}
+    .draw-tool-btn.active{
+      background:rgba(108,180,238,.22);border-color:var(--neon-cyan);
+      color:#fff;box-shadow:0 0 16px rgba(108,180,238,.4);
+    }
+    .draw-action-btn{
+      padding:6px 12px;border:1px solid rgba(255,107,157,.3);border-radius:6px;
+      background:rgba(0,0,0,.3);color:var(--neon-magenta);cursor:pointer;transition:all .2s;
+      font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+    }
+    .draw-action-btn:hover:not(:disabled){background:rgba(255,107,157,.12);border-color:var(--neon-magenta);}
+    .draw-action-btn:disabled{opacity:.35;cursor:not-allowed;}
+    .draw-divider{width:1px;height:24px;background:rgba(108,180,238,.2);}
+    .draw-status{
+      flex:1;text-align:right;color:var(--muted);font-size:10px;letter-spacing:.04em;
+    }
+    .draw-canvas-wrap{
+      position:relative;border:1px solid rgba(108,180,238,.25);border-radius:8px;
+      background:#0a1530;overflow:hidden;
+    }
+    #drawCanvas{
+      display:block;width:100%;height:380px;background:linear-gradient(180deg,#0a1530 0%,#020815 100%);
+      cursor:crosshair;
+    }
+    .draw-info{
+      padding:8px 12px;background:rgba(0,0,0,.4);border:1px solid rgba(108,180,238,.15);
+      border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:10px;
+      display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);
+    }
+    .draw-info-tag{color:var(--neon-cyan);font-weight:700;}
+    .draw-info-val{color:var(--neon-amber);}
+
+    /* MVC WALKER DEMO */
+    .mvc-stage{position:relative;z-index:1;display:flex;flex-direction:column;gap:10px;}
+    .mvc-feature-tabs{display:flex;gap:8px;}
+    .mvc-tab{
+      padding:8px 14px;border:1px solid rgba(108,180,238,.25);border-radius:8px;
+      background:rgba(0,0,0,.4);color:var(--muted);cursor:pointer;transition:all .25s;
+      font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.04em;
+    }
+    .mvc-tab:hover{border-color:var(--neon-cyan);background:rgba(108,180,238,.06);}
+    .mvc-tab.active{border-color:var(--neon-cyan);background:rgba(108,180,238,.15);color:var(--neon-cyan);box-shadow:0 0 18px rgba(108,180,238,.25);}
+    .mvc-frame{
+      border:1px solid rgba(108,180,238,.2);border-radius:8px;background:rgba(0,0,0,.5);
+      padding:14px;font-family:'JetBrains Mono',monospace;
+    }
+    .mvc-step-row{
+      display:grid;grid-template-columns:30px 1fr;gap:10px;padding:5px 4px;
+      align-items:start;opacity:.32;transition:all .4s;
+      border-bottom:1px dashed rgba(108,180,238,.08);
+    }
+    .mvc-step-row.visible{opacity:1;}
+    .mvc-step-num{color:var(--soft);font-weight:800;font-size:11px;font-family:'JetBrains Mono',monospace;}
+    .mvc-step-line{color:#f0f8ff;font-size:12px;line-height:1.55;font-family:'JetBrains Mono',monospace;}
+    .mvc-src-User{color:var(--neon-magenta);font-weight:700;}
+    .mvc-src-View{color:var(--neon-cyan);font-weight:700;}
+    .mvc-src-Controller{color:var(--neon-amber);font-weight:700;}
+    .mvc-src-Model{color:#a8d4a0;font-weight:700;}
+    .mvc-controls{display:flex;gap:8px;justify-content:center;margin-top:6px;}
+    .mvc-btn{
+      padding:7px 14px;border:1px solid rgba(108,180,238,.4);border-radius:6px;
+      background:rgba(108,180,238,.08);color:var(--neon-cyan);cursor:pointer;
+      font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;letter-spacing:.04em;
+      transition:all .2s;
+    }
+    .mvc-btn:hover{background:rgba(108,180,238,.18);box-shadow:0 0 16px rgba(108,180,238,.25);}
+    .mvc-btn.reset{border-color:var(--soft);color:var(--muted);background:rgba(255,255,255,.04);}
+
+    /* Controls */
+    .controls{height:66px;border-top:1px solid var(--line);background:rgba(0,0,0,.3);display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:0 clamp(14px,2.5vw,34px);}
+    .nav-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer;transition:all .2s;display:grid;place-items:center;}
+    .nav-btn:hover{border-color:rgba(108,180,238,.5);}
+    .progress{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;}
+    .progress span{display:block;height:100%;width:0%;background:linear-gradient(90deg,#1A5490,#6CB4EE,#3498db);transition:width .3s;box-shadow:0 0 14px rgba(108,180,238,.5);}
+    .counter{color:var(--muted);font-weight:800;min-width:62px;text-align:right;font-size:14px;}
+    .dots{display:flex;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap;}
+    .dot-nav{width:7px;height:7px;border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.22);cursor:pointer;transition:all .2s;}
+    .dot-nav.active{background:var(--accent);transform:scale(1.3);box-shadow:0 0 10px rgba(108,180,238,.6);}
+
+    @media(max-width:900px){
+      body{overflow:auto;}html,body,.deck{min-height:100%;height:auto;}
+      .slides{min-height:calc(100vh - 66px);}.slide{position:relative;display:none;min-height:calc(100vh - 66px);transform:none;filter:none;}
+      .slide.active{display:grid;}
+      .two,.three,.four,.split-wide,.pipeline,.mvc-diagram{grid-template-columns:1fr;}
+      .controls{position:sticky;bottom:0;}
+    }
+  </style>
+</head>
+<body>
+<div class="deck">
+<main class="slides" id="slides">
+
+  <!-- SLIDE 1 -->
+  <section class="slide active">
+    <header class="slide-head">
+      <div>
+        <p class="kicker">CSCI 430 · Project 3</p>
+        <h1>Drawing Program — Circle, Polygon &amp; Move</h1>
+        <div class="hero-meta">
+          <span class="pill">Naomie Dalhia Johanne Bambara</span>
+          <span class="pill">Saint Cloud State University</span>
+          <span class="pill">Fall 2025 · December 7, 2025</span>
+        </div>
+      </div>
+      <div class="slide-no">01 / 28</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>The assignment</h3>
+        <p>Three new features added to an existing Java Swing drawing program that follows the <strong>MVC + Command pattern</strong>. Each feature respects the architecture — new shapes implement <code>Item</code>, new actions become <code>Command</code> objects (for undo/redo), and new tools become <code>Button</code> classes with their own MouseHandler.</p>
+      </div>
+      <div class="grid three">
+        <div class="panel"><span class="big-number">3</span><span class="label">new features</span></div>
+        <div class="panel"><span class="big-number">11</span><span class="label">new classes</span></div>
+        <div class="panel"><span class="big-number">12</span><span class="label">tests passed</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Overview</p><h2>Presentation Outline</h2></div>
+      <div class="slide-no">02 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-moss">
+        <h3>Implementation</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;">
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>1.</strong> The existing drawing program</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>2.</strong> MVC architecture refresher</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>3.</strong> The Command pattern</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>4.</strong> Circle feature design</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>5.</strong> Polygon feature design</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>6.</strong> Move operation design</p>
+        </div>
+      </div>
+      <div class="panel accent-orange">
+        <h3>Results</h3>
+        <div style="display:grid;gap:14px;margin-top:12px;">
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>7.</strong> Live demo · Drawing Canvas</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>8.</strong> Live demo · MVC Sequence Walker</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>9.</strong> Testing table results</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>10.</strong> Compile &amp; run</p>
+          <p style="white-space:nowrap;"><span style="color:var(--accent);font-weight:800;margin-right:8px;">●</span><strong>11.</strong> Key takeaways</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Starting point</p><h2>The Existing Drawing Program</h2></div>
+      <div class="slide-no">03 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>What we inherited</h3>
+        <ul class="list">
+          <li><strong>Java Swing</strong> desktop app with a drawing canvas and a toolbar</li>
+          <li>MVC architecture — <strong>Model</strong> stores Items, <strong>View</strong> paints them, <strong>Controller</strong> handles input</li>
+          <li>Two existing shapes — <code>Line</code> and <code>Label</code></li>
+          <li>Working tools: <strong>Select</strong>, <strong>Delete</strong>, <strong>Undo</strong>, <strong>Redo</strong>, <strong>Save</strong>, <strong>Open</strong></li>
+          <li><code>Item</code> interface implemented by all shapes — the extensibility point</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>What we add</h3>
+        <ul class="list">
+          <li><strong>Circle</strong> — click two diameter endpoints, system draws the circle</li>
+          <li><strong>Polygon</strong> — left-clicks add vertices, right-click closes</li>
+          <li><strong>Move</strong> — drag selected items, they translate by the delta</li>
+          <li>All three must support <strong>Undo/Redo</strong> — leverage the existing Command infrastructure</li>
+          <li>Architecture is a constraint: <strong>don't deviate</strong>, extend cleanly</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Architecture</p><h2>MVC Refresher</h2></div>
+      <div class="slide-no">04 / 28</div>
+    </header>
+    <div class="content">
+      <div class="mvc-diagram">
+        <div class="mvc-box">
+          <div class="mvc-box-icon">📦</div>
+          <h3>MODEL</h3>
+          <p style="font-size:13px;margin-top:8px;">Holds the list of Items. No knowledge of pixels or events. Notifies observers when items change.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+          <div class="mvc-arrow">←─ updates ─</div>
+          <div class="mvc-arrow">─ notify ─→</div>
+        </div>
+        <div class="mvc-box">
+          <div class="mvc-box-icon">🖼️</div>
+          <h3>VIEW</h3>
+          <p style="font-size:13px;margin-top:8px;">Swing JFrame + canvas. Calls <code>item.render(uiContext)</code> for each Item on repaint.</p>
+        </div>
+      </div>
+      <div class="mvc-diagram" style="margin-top:14px;grid-template-columns:1fr;">
+        <div style="text-align:center;color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:18px;text-shadow:0 0 12px rgba(108,180,238,.4);">↑ mouse/key events ↓</div>
+        <div class="mvc-box" style="max-width:340px;margin:0 auto;">
+          <div class="mvc-box-icon">🎮</div>
+          <h3>CONTROLLER</h3>
+          <p style="font-size:13px;margin-top:8px;">Buttons + their MouseHandlers + Command objects. Translates user gestures into Model updates.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Pattern</p><h2>The Command Pattern (for Undo/Redo)</h2></div>
+      <div class="slide-no">05 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Every action is a Command object</h3>
+        <ul class="list">
+          <li>The <code>Command</code> interface declares <strong>execute()</strong>, <strong>undo()</strong>, <strong>redo()</strong>, <strong>end()</strong></li>
+          <li>Existing commands: LineCommand, LabelCommand, DeleteCommand, SaveCommand, OpenCommand, SelectCommand</li>
+          <li>New commands I added: <strong>CircleCommand</strong>, <strong>PolygonCommand</strong>, <strong>MoveCommand</strong></li>
+          <li>The <code>UndoManager</code> keeps two stacks: <strong>undoStack</strong> and <strong>redoStack</strong></li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>The undo/redo dance</h3>
+        <ul class="list">
+          <li>Every successful action → <code>UndoManager.push(cmd)</code> onto undoStack</li>
+          <li>Undo button → <code>pop</code> from undoStack, call <code>cmd.undo()</code>, push onto redoStack</li>
+          <li>Redo button → <code>pop</code> from redoStack, call <code>cmd.redo()</code>, push back onto undoStack</li>
+          <li>New action when redoStack non-empty → redoStack is cleared (per the standard rule)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Feature #1</p><h2>Drawing a Circle</h2></div>
+      <div class="slide-no">06 / 28</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>The user experience</h3>
+        <ul class="list">
+          <li>Click <strong>Circle</strong> button → cursor changes to crosshair</li>
+          <li>Click <strong>first point P1</strong> (one end of diameter)</li>
+          <li>Move mouse — <strong>preview circle</strong> follows (rubber-band)</li>
+          <li>Click <strong>second point P2</strong> (other end of diameter)</li>
+          <li>Circle is finalized, added to the Model, cursor returns to default</li>
+          <li>The +15-point version shows the rubber-band preview — I implemented this</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>The geometry</h3>
+        <p>From two endpoints of a diameter, find the circle's center and radius:</p>
+        <div class="code-block" style="font-size:13px;margin-top:8px;">center.x = (P1.x + P2.x) / 2
+center.y = (P1.y + P2.y) / 2
+
+dx = P2.x - P1.x
+dy = P2.y - P1.y
+diameter = sqrt(dx² + dy²)
+radius   = diameter / 2
+
+// Draw via UIContext:
+uiContext.drawCircle(center, radius);
+// which internally calls drawOval(...)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Feature #2</p><h2>Drawing a Polygon</h2></div>
+      <div class="slide-no">07 / 28</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>The user experience</h3>
+        <ul class="list">
+          <li>Click <strong>Polygon</strong> button → cursor changes to crosshair</li>
+          <li><strong>Left-click</strong> first vertex V1 — point shown</li>
+          <li><strong>Left-click</strong> V2 — line V1→V2 drawn</li>
+          <li>Keep left-clicking — each click adds a new line segment</li>
+          <li><strong>Right-click</strong> to finish — system draws closing line V_last → V1</li>
+          <li>Cursor returns to default; polygon is one Item with N vertices</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>The two click types</h3>
+        <ul class="list">
+          <li><strong>Left-click</strong> → MouseHandler dispatches to <code>polygonCommand.addVertex(p)</code></li>
+          <li><strong>Right-click</strong> → MouseHandler dispatches to <code>polygonCommand.end()</code></li>
+          <li>In <code>end()</code>: validate (≥2 vertices), wrap the vertex list into a <code>Polygon</code> Item, push onto undoStack, notify observers</li>
+          <li><strong>The shape is one Item</strong> — undo removes the whole polygon, not vertex by vertex</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Feature #3</p><h2>Moving an Item</h2></div>
+      <div class="slide-no">08 / 28</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>The user experience</h3>
+        <ul class="list">
+          <li>User <strong>selects</strong> one or more items via the existing Select tool</li>
+          <li>User clicks <strong>Move</strong> button → cursor changes</li>
+          <li>User <strong>presses</strong> mouse at (x1, y1) somewhere on canvas</li>
+          <li>User <strong>drags</strong> and <strong>releases</strong> at (x2, y2)</li>
+          <li>System computes delta: <code>dx = x2-x1</code>, <code>dy = y2-y1</code></li>
+          <li>Every selected item's <code>translate(dx, dy)</code> is called</li>
+          <li>If nothing was selected, the Move has no effect (silent no-op per spec)</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>The Item interface change</h3>
+        <p>For Move to work uniformly, <strong>every shape must implement translate(dx, dy)</strong>. So the Item interface gets the method, and Line, Label (existing), Circle, Polygon (new) all implement it.</p>
+        <ul class="list" style="margin-top:8px;">
+          <li><strong>Line:</strong> shift both endpoints by (dx, dy)</li>
+          <li><strong>Label:</strong> shift the anchor point</li>
+          <li><strong>Circle:</strong> shift the center; radius is unchanged</li>
+          <li><strong>Polygon:</strong> shift every vertex in the list</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Classes added</p><h2>The 11 New Classes</h2></div>
+      <div class="slide-no">09 / 28</div>
+    </header>
+    <div class="content three">
+      <div class="feature-card">
+        <div class="feat-icon">⭕</div>
+        <h3>Circle feature</h3>
+        <div class="feat-meta">3 NEW · 1 MOD</div>
+        <ul class="list" style="margin-top:6px;">
+          <li><code>Circle</code> — Item · stores center+radius</li>
+          <li><code>CircleCommand</code> — Command · 2-point collection</li>
+          <li><code>CircleButton</code> — toolbar entry + MouseHandler</li>
+          <li><strong>UIContext +drawCircle()</strong></li>
+        </ul>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">🔷</div>
+        <h3>Polygon feature</h3>
+        <div class="feat-meta">3 NEW</div>
+        <ul class="list" style="margin-top:6px;">
+          <li><code>Polygon</code> — Item · stores vertex list</li>
+          <li><code>PolygonCommand</code> — Command · N-vertex collection</li>
+          <li><code>PolygonButton</code> — toolbar + L/R click handler</li>
+          <li>(Uses existing drawLine in render)</li>
+        </ul>
+      </div>
+      <div class="feature-card">
+        <div class="feat-icon">↔️</div>
+        <h3>Move feature</h3>
+        <div class="feat-meta">2 NEW · 4 MOD</div>
+        <ul class="list" style="margin-top:6px;">
+          <li><code>MoveCommand</code> — Command · captures delta</li>
+          <li><code>MoveButton</code> — toolbar + press/release handler</li>
+          <li><strong>Item +translate()</strong> on interface</li>
+          <li><strong>Line / Label / Circle / Polygon</strong> all implement translate()</li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel accent-green" style="margin-top:14px;">
+      <p>Total surface area: <strong>11 new classes, 5 modified files</strong>. The architecture stayed intact — no MVC layer violation, no new patterns invented. Every new class fits an existing slot in the class hierarchy.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Circle deep-dive</p><h2>Circle Class — Stores Center + Radius</h2></div>
+      <div class="slide-no">10 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Fields &amp; key methods</h3>
+        <ul class="list">
+          <li><strong>Fields:</strong> <code>Point center</code>, <code>int radius</code></li>
+          <li><strong>Constructor</strong> takes two Points and computes both — uses Pythagorean theorem for radius</li>
+          <li><strong>translate(dx, dy)</strong> shifts <code>center</code> by (dx, dy); radius unchanged</li>
+          <li><strong>render(uiContext)</strong> calls <code>uiContext.drawCircle(center, radius)</code></li>
+          <li><strong>includes(point)</strong> returns true if the click is on the circle's boundary (within a few pixels' tolerance)</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>The implementation rules (from spec)</h3>
+        <ul class="list">
+          <li>"<strong>Circle object will store center and radius only</strong>" — not the original two points</li>
+          <li>"<strong>UIContext will provide a drawCircle() method that takes center and radius</strong>" — this method internally calls drawOval</li>
+          <li>"<strong>Do not add any other methods to UIContext</strong>" — only drawCircle</li>
+          <li>The two-point input is transient; only the geometric invariants (center + radius) persist</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Polygon deep-dive</p><h2>Polygon Class — Vertex List</h2></div>
+      <div class="slide-no">11 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Fields &amp; key methods</h3>
+        <ul class="list">
+          <li><strong>Field:</strong> <code>List&lt;Point&gt; vertices</code></li>
+          <li><strong>addVertex(p)</strong> — called by PolygonCommand during the click sequence</li>
+          <li><strong>translate(dx, dy)</strong> — iterates the list and shifts every Point</li>
+          <li><strong>render(uiContext)</strong> — loops the list, drawLine between each consecutive pair, plus the closing edge from last → first</li>
+          <li><strong>includes(point)</strong> — checks proximity to every edge using line-distance math</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Why a list, not a fixed-size array?</h3>
+        <p>The user determines the number of vertices at runtime — could be 3, could be 30. <code>ArrayList&lt;Point&gt;</code> grows naturally as <code>addVertex()</code> is called.</p>
+        <p style="margin-top:8px;">The PolygonCommand creates the empty Polygon on the first left-click and appends a vertex on each subsequent left-click. On right-click, <code>end()</code> seals it — no more vertices accepted.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Sequence diagram</p><h2>Circle: M → V → C</h2></div>
+      <div class="slide-no">12 / 28</div>
+    </header>
+    <div class="content">
+      <div class="seq-diagram">User       View          Controller        Model
+  │           │             │              │
+  ├─click Circle button────►│              │
+  │           ├─CircleButton.onClick──►    │
+  │           │             ├─register MouseHandler
+  │           │             │              │
+  ├─click P1 on canvas─────►│              │
+  │           ├─MouseHandler.mouseClicked(P1)──►
+  │           │             ├─CircleCommand.setPoint(P1)
+  │           │             │              │
+  ├─click P2 on canvas─────►│              │
+  │           ├─MouseHandler.mouseClicked(P2)──►
+  │           │             ├─CircleCommand.setPoint(P2) → end()
+  │           │             ├─new Circle(P1, P2)
+  │           │             ├─addItem(circle)──────────►
+  │           │             ├─UndoManager.push(cmd)
+  │           │             │              │
+  │           ◄─notifyObservers()─────────────────────
+  │           ├─for each item: render(uiContext)
+  │           │             │              │
+  ◄─circle appears on canvas─                            │</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Sequence diagram</p><h2>Polygon: M → V → C</h2></div>
+      <div class="slide-no">13 / 28</div>
+    </header>
+    <div class="content">
+      <div class="seq-diagram">User       View          Controller        Model
+  │           │             │              │
+  ├─click Polygon button──► │              │
+  │           ├─PolygonButton.onClick──►   │
+  │           │             ├─register MouseHandler
+  │           │             │              │
+  ├─left-click V1─────────► │              │
+  │           ├─mouseClicked(V1, LEFT)──►  │
+  │           │             ├─PolygonCommand.addVertex(V1)
+  │           │             │              │
+  ├─left-click V2 ... Vn──► │              │
+  │           ├─mouseClicked(Vi, LEFT)──►  │
+  │           │             ├─PolygonCommand.addVertex(Vi)
+  │           │             │              │
+  ├─right-click to finish─► │              │
+  │           ├─mouseClicked(_, RIGHT)──►  │
+  │           │             ├─PolygonCommand.end()
+  │           │             ├─addItem(polygon)──────────►
+  │           │             ├─UndoManager.push(cmd)
+  │           ◄─notifyObservers()─────────────────────
+  │           ├─render() — draws lines V1→V2→…→Vn→V1
+  ◄─polygon visible─        │              │</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 14 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Sequence diagram</p><h2>Move: M → V → C</h2></div>
+      <div class="slide-no">14 / 28</div>
+    </header>
+    <div class="content">
+      <div class="seq-diagram">User       View          Controller        Model
+  │           │             │              │
+  ├─select items (Select tool)─►            │
+  │           │             ├─SelectCommand marks items as selected
+  │           │             │              │
+  ├─click Move button─────► │              │
+  │           ├─MoveButton.onClick──►       │
+  │           │             ├─register MouseHandler
+  │           │             │              │
+  ├─mousePressed at (x1, y1)►│              │
+  │           ├─MoveCommand.setStart(x1, y1)
+  │           │             │              │
+  ├─mouseReleased at (x2, y2)►│             │
+  │           ├─MoveCommand.setEnd(x2, y2) → execute()
+  │           │             ├─dx = x2-x1, dy = y2-y1
+  │           │             ├─for each selected item:
+  │           │             │  item.translate(dx, dy)──►
+  │           │             ├─UndoManager.push(cmd)
+  │           ◄─notifyObservers()─────────────────────
+  │           ├─render() — items now at new positions
+  ◄─items have shifted─     │              │</div>
+    </div>
+  </section>
+
+  <!-- SLIDE 15 -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Undo/Redo flow</p><h2>How Undo Reverses Each Feature</h2></div>
+      <div class="slide-no">15 / 28</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>⭕ Circle</h3>
+        <p><strong>execute:</strong> add Circle to Model</p>
+        <p><strong>undo:</strong> remove that Circle from Model</p>
+        <p><strong>redo:</strong> add the same Circle back</p>
+        <p style="margin-top:8px;color:var(--accent);">The CircleCommand keeps a reference to the Circle it created — easy to undo.</p>
+      </div>
+      <div class="panel accent-moss">
+        <h3>🔷 Polygon</h3>
+        <p><strong>execute:</strong> add Polygon to Model</p>
+        <p><strong>undo:</strong> remove that Polygon (all N vertices as one Item)</p>
+        <p><strong>redo:</strong> add Polygon back</p>
+        <p style="margin-top:8px;color:var(--accent);">Vertex-by-vertex undo would be wrong — spec says "Undo/Redo should remove/restore entire polygon."</p>
+      </div>
+      <div class="panel accent-orange">
+        <h3>↔️ Move</h3>
+        <p><strong>execute:</strong> translate selected items by (dx, dy)</p>
+        <p><strong>undo:</strong> translate the same items by (-dx, -dy)</p>
+        <p><strong>redo:</strong> translate by (dx, dy) again</p>
+        <p style="margin-top:8px;color:var(--accent);">MoveCommand remembers the delta AND the list of items moved.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- SLIDE 16: DRAWING CANVAS DEMO -->
+  <section class="slide demo-slide">
+    <header class="slide-head">
+      <div>
+        <p class="kicker"><span class="live-dot"></span>Live Demo · Drawing Canvas</p>
+        <h2>Draw Circles, Polygons, &amp; Move Items</h2>
+      </div>
+      <div class="slide-no">16 / 28</div>
+    </header>
+    <div class="content">
+      <div class="cyber-stage">
+        <div class="cyber-grid"></div>
+        <div class="draw-stage">
+          <div class="draw-toolbar">
+            <button class="draw-tool-btn active" data-tool="select">⬚ Select</button>
+            <button class="draw-tool-btn" data-tool="line">— Line</button>
+            <button class="draw-tool-btn" data-tool="circle">⭕ Circle</button>
+            <button class="draw-tool-btn" data-tool="polygon">🔷 Polygon</button>
+            <button class="draw-tool-btn" data-tool="move">↔️ Move</button>
+            <div class="draw-divider"></div>
+            <button class="draw-action-btn" id="finishPolyBtn">▣ Finish Polygon</button>
+            <button class="draw-action-btn" id="undoBtn">↶ Undo</button>
+            <button class="draw-action-btn" id="redoBtn">↷ Redo</button>
+            <button class="draw-action-btn" id="deleteBtn">⌫ Delete</button>
+            <button class="draw-action-btn" id="clearBtn">⟳ Clear</button>
+            <div class="draw-status" id="drawStatus">Select tool · click an item to select/deselect</div>
+          </div>
+          <div class="draw-canvas-wrap">
+            <canvas id="drawCanvas"></canvas>
+          </div>
+          <div class="draw-info">
+            <span><span class="draw-info-tag">items:</span> <span class="draw-info-val" id="infoItems">0</span></span>
+            <span><span class="draw-info-tag">selected:</span> <span class="draw-info-val" id="infoSelected">0</span></span>
+            <span><span class="draw-info-tag">undo stack:</span> <span class="draw-info-val" id="infoUndo">0</span></span>
+            <span><span class="draw-info-tag">redo stack:</span> <span class="draw-info-val" id="infoRedo">0</span></span>
+            <span style="margin-left:auto;color:var(--soft);">💡 Right-click in Polygon mode to close · or use "Finish Polygon" button</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 17: MVC SEQUENCE WALKER DEMO -->
+  <section class="slide demo-slide">
+    <header class="slide-head">
+      <div>
+        <p class="kicker"><span class="live-dot"></span>Live Demo · MVC Sequence Walker</p>
+        <h2>Step Through Each Feature's M-V-C Flow</h2>
+      </div>
+      <div class="slide-no">17 / 28</div>
+    </header>
+    <div class="content">
+      <div class="cyber-stage">
+        <div class="cyber-grid"></div>
+        <div class="mvc-stage">
+          <div class="mvc-feature-tabs">
+            <button class="mvc-tab active" data-feat="circle">⭕ Circle</button>
+            <button class="mvc-tab" data-feat="polygon">🔷 Polygon</button>
+            <button class="mvc-tab" data-feat="move">↔️ Move</button>
+          </div>
+          <div class="mvc-frame" id="mvcFrame"></div>
+          <div class="mvc-controls">
+            <button class="mvc-btn" id="mvcPrev">◂ Prev</button>
+            <button class="mvc-btn" id="mvcNext">Next ▸</button>
+            <button class="mvc-btn" id="mvcAuto">▸ Auto-Play</button>
+            <button class="mvc-btn reset" id="mvcReset">⟲ Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 18: USE CASES (DETAILED) -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Use cases</p><h2>The Detailed Use Cases (Part I deliverable)</h2></div>
+      <div class="slide-no">18 / 28</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>⭕ Use Case 1: Circle</h3>
+        <ul class="list">
+          <li><strong>Actor:</strong> User</li>
+          <li><strong>Precondition:</strong> Drawing app open</li>
+          <li>1. User clicks Circle tool button</li>
+          <li>2. Cursor changes to crosshair</li>
+          <li>3. User clicks P1</li>
+          <li>4. Rubber-band preview follows mouse</li>
+          <li>5. User clicks P2</li>
+          <li>6. System computes center + radius</li>
+          <li>7. Circle drawn permanently</li>
+          <li>8. Cursor returns to default</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>🔷 Use Case 2: Polygon</h3>
+        <ul class="list">
+          <li><strong>Actor:</strong> User</li>
+          <li><strong>Precondition:</strong> Drawing app open</li>
+          <li>1. User clicks Polygon tool</li>
+          <li>2. Cursor changes to crosshair</li>
+          <li>3. Left-click V1 — point shown</li>
+          <li>4. Left-click V2 — line V1→V2</li>
+          <li>5. Continue left-clicking V3 … Vn</li>
+          <li>6. Right-click to finish</li>
+          <li>7. System closes polygon (line Vn→V1)</li>
+          <li>8. Cursor returns to default</li>
+        </ul>
+      </div>
+      <div class="panel accent-orange">
+        <h3>↔️ Use Case 3: Move</h3>
+        <ul class="list">
+          <li><strong>Actor:</strong> User</li>
+          <li><strong>Pre:</strong> ≥1 item selected</li>
+          <li>1. User clicks Move tool button</li>
+          <li>2. Cursor changes to move cursor</li>
+          <li>3. User presses at (x1, y1)</li>
+          <li>4. User drags &amp; releases at (x2, y2)</li>
+          <li>5. System computes dx=x2-x1, dy=y2-y1</li>
+          <li>6. Calls translate(dx,dy) on each selected</li>
+          <li>7. Items shift to new positions</li>
+          <li>8. Cursor returns to default</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 19: ALTERNATIVE SCENARIOS -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Edge cases</p><h2>Alternative Scenarios</h2></div>
+      <div class="slide-no">19 / 28</div>
+    </header>
+    <div class="content">
+      <div class="panel" style="overflow:auto;">
+        <table class="table">
+          <thead><tr><th>Feature</th><th>Edge case</th><th>System behavior</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Circle</strong></td><td>User clicks same point twice</td><td>Creates circle with radius 0 (single pixel) — allowed</td></tr>
+            <tr><td><strong>Circle</strong></td><td>User cancels with Esc (or switches tool)</td><td>P1 discarded, no circle created</td></tr>
+            <tr><td><strong>Polygon</strong></td><td>Only 1 left-click before right-click</td><td>Single point added, no lines (just a vertex)</td></tr>
+            <tr><td><strong>Polygon</strong></td><td>Only 2 left-clicks + right-click</td><td>Creates a line segment (V1→V2, no closing edge needed)</td></tr>
+            <tr><td><strong>Polygon</strong></td><td>User switches tool mid-polygon</td><td>Current polygon abandoned, partial vertices discarded</td></tr>
+            <tr><td><strong>Move</strong></td><td>No items selected when Move clicked</td><td>Move tool activates but mouse drag has no effect — silent no-op</td></tr>
+            <tr><td><strong>Move</strong></td><td>User releases outside canvas</td><td>Move cancelled; items return to original positions</td></tr>
+            <tr><td><strong>Move</strong></td><td>Drag distance is zero (no movement)</td><td>Translate by (0, 0) — no visible change, no undo entry pushed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 20: TESTING TABLE -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Verification</p><h2>Testing Table — All Cases Passed</h2></div>
+      <div class="slide-no">20 / 28</div>
+    </header>
+    <div class="content">
+      <div class="panel" style="overflow:auto;">
+        <table class="table">
+          <thead><tr><th style="width:36px;">#</th><th>Feature</th><th>Scenario</th><th>Expected</th><th>Result</th></tr></thead>
+          <tbody id="testTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 21: IMPLEMENTATION NOTES -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Per the spec</p><h2>Implementation Constraints (Followed)</h2></div>
+      <div class="slide-no">21 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>What the spec required</h3>
+        <ul class="list">
+          <li>Circle stores <strong>center and radius only</strong> — not the two click points</li>
+          <li>UIContext provides <strong>drawCircle(center, radius)</strong> — internally calls drawOval</li>
+          <li><strong>Do not add any other methods to UIContext</strong> beyond drawCircle</li>
+          <li>"Understand the architecture and stick with its structure"</li>
+          <li>Undo/Redo must reverse/replay the <strong>entire</strong> shape, not piece by piece</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>How I respected them</h3>
+        <ul class="list">
+          <li>Circle's constructor accepts <code>(Point p1, Point p2)</code>, computes center+radius, then <strong>discards the originals</strong></li>
+          <li>UIContext got exactly <strong>one</strong> new method: <code>drawCircle(Point center, int radius)</code></li>
+          <li>All new buttons follow the existing pattern from <code>LineButton</code> and <code>LabelButton</code></li>
+          <li>All new commands follow the pattern from <code>LineCommand</code> and <code>DeleteCommand</code></li>
+          <li>No backend coupling shortcuts — every transition goes through View → Controller → Model</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 22: FILE INVENTORY -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Codebase</p><h2>File Inventory</h2></div>
+      <div class="slide-no">22 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>project3part2/</h3>
+        <div class="code-block" style="font-size:12px;">project3part2/
+├── DrawingProgram.java          ← main entry
+├── Model.java                   ← items + observers
+├── View.java                    ← canvas + paint
+├── NewSwingUI.java              ← Swing frame
+├── UIContext.java               ← +drawCircle()
+├── Item.java                    ← interface +translate()
+├── Line.java / Label.java       ← +translate()
+├── Circle.java                  ← NEW
+├── Polygon.java                 ← NEW
+├── Command.java                 ← interface
+├── UndoManager.java             ← stacks
+├── LineCommand / LabelCommand
+├── DeleteCommand / SelectCommand
+├── SaveCommand / OpenCommand
+├── CircleCommand.java           ← NEW
+├── PolygonCommand.java          ← NEW
+├── MoveCommand.java             ← NEW
+├── LineButton / LabelButton / ...
+├── CircleButton.java            ← NEW
+├── PolygonButton.java           ← NEW
+└── MoveButton.java              ← NEW</div>
+      </div>
+      <div class="panel accent-moss">
+        <h3>By the numbers</h3>
+        <ul class="list">
+          <li><strong>11 new .java files</strong> for the 3 features</li>
+          <li><strong>5 modified files</strong> — Item interface + Line/Label/UIContext + (existing files that learned to render with the updated Item contract)</li>
+          <li><strong>Zero changes</strong> to UndoManager, Model, View, NewSwingUI — they don't know Circle/Polygon/Move exist; they just see new Items and new Commands</li>
+          <li>Every new class is a leaf in the existing inheritance/interface tree</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 23: COMPILE & RUN -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">How to Run</p><h2>Compile &amp; Run</h2></div>
+      <div class="slide-no">23 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>From the terminal</h3>
+        <div class="code-block" style="font-size:14px;">cd project3part2
+javac *.java
+java DrawingProgram</div>
+        <p style="margin-top:10px;">Requires <strong>JDK 11 or later</strong> with Swing (built into JDK).</p>
+      </div>
+      <div class="panel">
+        <h3>GitHub</h3>
+        <p><strong>github.com/St-Cloud-State/project-3-Joliage</strong></p>
+        <p style="margin-top:8px;">Folder: <code>Part II - Implementation/project3part2</code></p>
+        <h3 style="margin-top:14px;">What you'll see</h3>
+        <ul class="list">
+          <li>A Swing window with a toolbar across the top</li>
+          <li>Buttons: Select · Line · Label · Circle · Polygon · Move · Delete · Undo · Redo · Save · Open</li>
+          <li>Drawing canvas filling most of the window</li>
+          <li>Click a tool, then click on the canvas to use it</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 24: ARCHITECTURE BENEFIT -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Reflection</p><h2>Why MVC + Command Made This Easy</h2></div>
+      <div class="slide-no">24 / 28</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>📦 Model didn't change</h3>
+        <p>Model stores <code>List&lt;Item&gt;</code>. It doesn't care that Circle and Polygon are new types — they implement Item, so the existing add/remove/iterate code handles them.</p>
+      </div>
+      <div class="panel accent-moss">
+        <h3>🖼️ View didn't change</h3>
+        <p>The View's paint loop calls <code>item.render(uiContext)</code> for every Item. Each new shape implements render however it wants — Circle calls drawCircle, Polygon calls drawLine in a loop.</p>
+      </div>
+      <div class="panel accent-orange">
+        <h3>🎮 UndoManager didn't change</h3>
+        <p>UndoManager pushes <code>Command</code> objects. CircleCommand, PolygonCommand, MoveCommand all implement Command — push/pop/execute/undo all work without modification.</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px;">
+      <p>This is the <strong>Open-Closed Principle</strong> made concrete: the existing system was <em>closed for modification</em> (no edits to Model, View, UndoManager) but <em>open for extension</em> (new Items, new Commands plug in via their interfaces). The class hierarchy was designed for exactly this kind of growth.</p>
+    </div>
+  </section>
+
+  <!-- SLIDE 25: WHAT I LEARNED -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Reflection</p><h2>What I Took Away</h2></div>
+      <div class="slide-no">25 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Technical</h3>
+        <ul class="list">
+          <li><strong>Reading existing code first</strong> — I spent time tracing LineCommand and LabelCommand before writing CircleCommand. The patterns became obvious.</li>
+          <li><strong>Multi-click commands</strong> — the existing LineCommand also collects two points; CircleCommand is structurally similar. PolygonCommand generalizes to N points.</li>
+          <li><strong>Interface evolution</strong> — adding <code>translate(dx, dy)</code> to Item meant updating 4 implementations, but each was 2–4 lines</li>
+          <li><strong>Java Swing mouse events</strong> — distinguishing left vs right click via the standard Swing utility for right-button detection</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Process</h3>
+        <ul class="list">
+          <li><strong>Use cases before code</strong> — writing the Part I use cases revealed edge cases (no items selected, single-point polygon) I'd have hit otherwise</li>
+          <li><strong>Sequence diagrams as roadmaps</strong> — drawing M-V-C flows before coding made the implementation almost mechanical</li>
+          <li><strong>Architectural empathy</strong> — the original author left clear extension points · my job was to use them, not invent new ones</li>
+          <li><strong>Testing during implementation</strong> — building and testing one feature at a time (Circle, then Polygon, then Move) caught bugs early</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 26: WHAT WAS DELIVERED -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Summary</p><h2>What Was Delivered</h2></div>
+      <div class="slide-no">26 / 28</div>
+    </header>
+    <div class="content two">
+      <div class="panel accent-green">
+        <h3>Code artifacts</h3>
+        <ul class="list">
+          <li>✓ <strong>11 new Java classes</strong> across 3 features</li>
+          <li>✓ <strong>5 modified files</strong> (Item interface + 4 implementations)</li>
+          <li>✓ <strong>Circle</strong> with rubber-band preview (+15 points)</li>
+          <li>✓ <strong>Polygon</strong> with left-click vertices + right-click close</li>
+          <li>✓ <strong>Move</strong> with translate(dx, dy) on every shape</li>
+          <li>✓ <strong>Full Undo/Redo</strong> support for all three features</li>
+          <li>✓ Zero changes to Model, View, UndoManager (architectural integrity preserved)</li>
+        </ul>
+      </div>
+      <div class="panel accent-moss">
+        <h3>Documentation</h3>
+        <ul class="list">
+          <li>✓ <strong>Part I:</strong> detailed use cases for all 3 features</li>
+          <li>✓ <strong>Part I:</strong> sequence diagrams (M-V-C only)</li>
+          <li>✓ <strong>Part I:</strong> implementation plan listing classes &amp; methods</li>
+          <li>✓ <strong>Part II:</strong> testing table with 12 scenarios</li>
+          <li>✓ <strong>Part II:</strong> implementation report</li>
+          <li>✓ <strong>Part II:</strong> Zoom recording of testing demo</li>
+          <li>✓ <strong>Part II:</strong> GitHub repo with compiled, runnable code</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 27: KEY TAKEAWAYS -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">Lessons</p><h2>Key Takeaways</h2></div>
+      <div class="slide-no">27 / 28</div>
+    </header>
+    <div class="content three">
+      <div class="panel accent-green">
+        <h3>🎯 Patterns scale</h3>
+        <p>The MVC + Command combo handled 3 wildly different features (2-click shape, N-click shape, drag transform) without architecture drift. Patterns become more valuable as the codebase grows.</p>
+      </div>
+      <div class="panel accent-moss">
+        <h3>🧠 Read before writing</h3>
+        <p>The existing code <em>showed</em> me how to write CircleCommand by example — same shape as LineCommand. Reading first, writing second.</p>
+      </div>
+      <div class="panel accent-orange">
+        <h3>📐 Interface = contract</h3>
+        <p>Adding translate() to Item was the riskiest change (4 implementations needed updating). The contract guarantees consistency: every shape now translatable, by construction.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 28: CLOSE -->
+  <section class="slide">
+    <header class="slide-head">
+      <div><p class="kicker">End of Project 3</p><h2>Questions?</h2></div>
+      <div class="slide-no">28 / 28</div>
+    </header>
+    <div class="content split-wide">
+      <div class="panel accent-green">
+        <h3>The full picture</h3>
+        <p>Three new drawing features added to an existing Java Swing application, respecting the MVC + Command architecture. The result: every new feature gets undo/redo for free, every new shape gets translate-by-Move for free, every new tool integrates with the existing toolbar without modification.</p>
+        <p style="margin-top:10px;">11 new classes, 12 test cases passed, zero changes to the architectural backbone. The pattern's promise — open for extension, closed for modification — turned into measurable code metrics.</p>
+      </div>
+      <div class="grid three">
+        <div class="panel"><span class="big-number">3</span><span class="label">features</span></div>
+        <div class="panel"><span class="big-number">11</span><span class="label">new classes</span></div>
+        <div class="panel"><span class="big-number">12/12</span><span class="label">tests passed</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="controls">
+  <button class="nav-btn" id="prev">&lt;</button>
+  <div><div class="progress"><span id="progressBar"></span></div><div class="dots" id="dots"></div></div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="counter" id="counter">1 / 28</span>
+    <button class="nav-btn" id="next">&gt;</button>
+  </div>
+</nav>
+</div>
+
+<script>
+const MOCK = {
+  "features": [
+    {
+      "id": "F1",
+      "name": "Drawing a Circle",
+      "icon": "\u2b55"
+    },
+    {
+      "id": "F2",
+      "name": "Drawing a Polygon",
+      "icon": "\ud83d\udd37"
+    },
+    {
+      "id": "F3",
+      "name": "Moving an Item",
+      "icon": "\u2194\ufe0f"
+    }
+  ],
+  "sequence_circle": [
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "click Circle button"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "CircleButton.onClick"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "register MouseHandler"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "click P1 on canvas"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "mouseClicked(P1)"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "CircleCommand.setPoint(P1)"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "click P2"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "mouseClicked(P2)"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "CircleCommand.setPoint(P2) \u2192 end()"
+    },
+    {
+      "src": "Controller",
+      "dst": "Model",
+      "msg": "addItem(new Circle(P1, P2))"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "UndoManager.push(command)"
+    },
+    {
+      "src": "Model",
+      "dst": "View",
+      "msg": "notifyObservers() \u2014 repaint"
+    },
+    {
+      "src": "View",
+      "dst": "self",
+      "msg": "for each item: render(uiContext)"
+    }
+  ],
+  "sequence_polygon": [
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "click Polygon button"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "PolygonButton.onClick"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "left-click V1"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "mouseClicked(V1, LEFT)"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "PolygonCommand.addVertex(V1)"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "left-click V2 ... Vn"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "addVertex(Vi)"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "right-click to finish"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "mouseClicked(_, RIGHT)"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "PolygonCommand.end()"
+    },
+    {
+      "src": "Controller",
+      "dst": "Model",
+      "msg": "addItem(polygon)"
+    },
+    {
+      "src": "Model",
+      "dst": "View",
+      "msg": "notifyObservers()"
+    }
+  ],
+  "sequence_move": [
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "select items (Select tool)"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "SelectCommand marks selected"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "click Move button"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "MoveButton.onClick"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "mousePressed at (x1, y1)"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "MoveCommand.setStart(x1, y1)"
+    },
+    {
+      "src": "User",
+      "dst": "View",
+      "msg": "mouseReleased at (x2, y2)"
+    },
+    {
+      "src": "View",
+      "dst": "Controller",
+      "msg": "setEnd(x2, y2) \u2192 execute()"
+    },
+    {
+      "src": "Controller",
+      "dst": "Model",
+      "msg": "each selected: translate(dx, dy)"
+    },
+    {
+      "src": "Controller",
+      "dst": "self",
+      "msg": "UndoManager.push(command)"
+    },
+    {
+      "src": "Model",
+      "dst": "View",
+      "msg": "notifyObservers() \u2014 repaint"
+    }
+  ],
+  "tests": [
+    {
+      "id": "T1",
+      "feature": "Circle",
+      "scenario": "Click 2 points \u2192 circle drawn",
+      "expected": "Circle between points, correct center/radius",
+      "result": "PASS"
+    },
+    {
+      "id": "T2",
+      "feature": "Circle",
+      "scenario": "Same point twice",
+      "expected": "Single-pixel circle (radius 0)",
+      "result": "PASS"
+    },
+    {
+      "id": "T3",
+      "feature": "Circle",
+      "scenario": "Undo after circle",
+      "expected": "Circle disappears",
+      "result": "PASS"
+    },
+    {
+      "id": "T4",
+      "feature": "Circle",
+      "scenario": "Redo after undo",
+      "expected": "Circle reappears, same position",
+      "result": "PASS"
+    },
+    {
+      "id": "T5",
+      "feature": "Polygon",
+      "scenario": "3 left-clicks + right-click",
+      "expected": "Triangle (3 sides + closing line)",
+      "result": "PASS"
+    },
+    {
+      "id": "T6",
+      "feature": "Polygon",
+      "scenario": "5 left-clicks + right-click",
+      "expected": "Pentagon drawn",
+      "result": "PASS"
+    },
+    {
+      "id": "T7",
+      "feature": "Polygon",
+      "scenario": "2 clicks + right-click",
+      "expected": "Line segment (V1\u2192V2, no close)",
+      "result": "PASS"
+    },
+    {
+      "id": "T8",
+      "feature": "Polygon",
+      "scenario": "Undo polygon",
+      "expected": "Entire polygon removed",
+      "result": "PASS"
+    },
+    {
+      "id": "T9",
+      "feature": "Move",
+      "scenario": "No items selected",
+      "expected": "Move has no effect (silent)",
+      "result": "PASS"
+    },
+    {
+      "id": "T10",
+      "feature": "Move",
+      "scenario": "Drag 50px right, 30px down",
+      "expected": "Selected items translated by (50, 30)",
+      "result": "PASS"
+    },
+    {
+      "id": "T11",
+      "feature": "Move",
+      "scenario": "Multiple items moved",
+      "expected": "All translated by same delta",
+      "result": "PASS"
+    },
+    {
+      "id": "T12",
+      "feature": "Move",
+      "scenario": "Undo move",
+      "expected": "Items return to original positions",
+      "result": "PASS"
+    }
+  ]
+};
+
+// ── SLIDE NAVIGATION ──────────────────────────
+const slides = [...document.querySelectorAll(".slide")];
+const total = slides.length;
+let current = 0;
+function go(n){
+  slides[current].classList.remove("active");
+  current = Math.max(0, Math.min(total-1, n));
+  slides[current].classList.add("active");
+  document.getElementById("counter").textContent = `${current+1} / ${total}`;
+  document.getElementById("progressBar").style.width = `${((current+1)/total)*100}%`;
+  const dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement("button");
+    d.className = "dot-nav" + (i === current ? " active" : "");
+    d.addEventListener("click", () => go(i));
+    dots.appendChild(d);
+  }
+  if (current === 15) setTimeout(() => sizeCanvas(), 100);
+}
+document.getElementById("prev").addEventListener("click", () => go(current-1));
+document.getElementById("next").addEventListener("click", () => go(current+1));
+document.addEventListener("keydown", e => {
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(current+1); }
+  if (e.key === "ArrowLeft") go(current-1);
+});
+
+// ─────────────────────────────────────────────
+// DRAWING CANVAS DEMO — A REAL MVC IMPLEMENTATION
+// ─────────────────────────────────────────────
+const canvas = document.getElementById("drawCanvas");
+const ctx2d = canvas.getContext("2d");
+
+// MODEL — list of Items
+const model = {
+  items: [],
+  notify(){ render(); }
+};
+
+// Item factories
+let itemId = 0;
+function makeLine(p1, p2){ return {type:"line", id:++itemId, p1:{...p1}, p2:{...p2}, selected:false}; }
+function makeCircle(center, radius){ return {type:"circle", id:++itemId, center:{...center}, radius, selected:false}; }
+function makePolygon(vertices){ return {type:"polygon", id:++itemId, vertices:vertices.map(v=>({...v})), selected:false}; }
+
+// translate(dx, dy) — every Item implements
+function translateItem(it, dx, dy){
+  if (it.type === "line"){ it.p1.x+=dx; it.p1.y+=dy; it.p2.x+=dx; it.p2.y+=dy; }
+  else if (it.type === "circle"){ it.center.x+=dx; it.center.y+=dy; }
+  else if (it.type === "polygon"){ it.vertices.forEach(v=>{v.x+=dx;v.y+=dy;}); }
+}
+// includes(p) — for selection hit-testing
+function itemIncludes(it, p, tol=6){
+  if (it.type === "line"){
+    return distPtToSegment(p, it.p1, it.p2) <= tol;
+  }
+  if (it.type === "circle"){
+    const d = Math.hypot(p.x-it.center.x, p.y-it.center.y);
+    return Math.abs(d - it.radius) <= tol;
+  }
+  if (it.type === "polygon"){
+    const v = it.vertices;
+    for (let i=0; i<v.length; i++){
+      const a = v[i], b = v[(i+1)%v.length];
+      if (distPtToSegment(p, a, b) <= tol) return true;
+    }
+  }
+  return false;
+}
+function distPtToSegment(p, a, b){
+  const dx = b.x-a.x, dy = b.y-a.y;
+  const lenSq = dx*dx + dy*dy;
+  if (lenSq === 0) return Math.hypot(p.x-a.x, p.y-a.y);
+  let t = ((p.x-a.x)*dx + (p.y-a.y)*dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (a.x+t*dx), p.y - (a.y+t*dy));
+}
+
+// UNDO MANAGER — two stacks of Commands
+const undo = {
+  undoStack: [],
+  redoStack: [],
+  push(cmd){ this.undoStack.push(cmd); this.redoStack = []; updateInfo(); },
+  undo(){
+    if (this.undoStack.length === 0) return;
+    const cmd = this.undoStack.pop();
+    cmd.undo();
+    this.redoStack.push(cmd);
+    model.notify();
+    updateInfo();
+  },
+  redo(){
+    if (this.redoStack.length === 0) return;
+    const cmd = this.redoStack.pop();
+    cmd.redo();
+    this.undoStack.push(cmd);
+    model.notify();
+    updateInfo();
+  }
+};
+
+// COMMAND factories
+function lineCommand(line){
+  return {
+    execute(){ model.items.push(line); },
+    undo(){ model.items = model.items.filter(i => i !== line); },
+    redo(){ model.items.push(line); }
+  };
+}
+function circleCommand(circle){
+  return {
+    execute(){ model.items.push(circle); },
+    undo(){ model.items = model.items.filter(i => i !== circle); },
+    redo(){ model.items.push(circle); }
+  };
+}
+function polygonCommand(poly){
+  return {
+    execute(){ model.items.push(poly); },
+    undo(){ model.items = model.items.filter(i => i !== poly); },
+    redo(){ model.items.push(poly); }
+  };
+}
+function moveCommand(items, dx, dy){
+  return {
+    execute(){ items.forEach(it => translateItem(it, dx, dy)); },
+    undo(){ items.forEach(it => translateItem(it, -dx, -dy)); },
+    redo(){ items.forEach(it => translateItem(it, dx, dy)); }
+  };
+}
+function deleteCommand(deletedItems){
+  return {
+    execute(){ model.items = model.items.filter(i => !deletedItems.includes(i)); },
+    undo(){ deletedItems.forEach(i => model.items.push(i)); },
+    redo(){ model.items = model.items.filter(i => !deletedItems.includes(i)); }
+  };
+}
+
+// CONTROLLER — current tool & in-flight state
+const tool = {
+  active: "select",
+  // Line: collecting first point
+  linePending: null,
+  // Circle: collecting first point
+  circlePending: null,
+  // Polygon: collecting vertices
+  polygonPending: null,
+  // Move: collecting start
+  moveStart: null,
+  // Mouse position (for previews)
+  mouse: {x:0, y:0}
+};
+
+function setTool(name){
+  // Reset any in-flight state
+  tool.linePending = null;
+  tool.circlePending = null;
+  tool.polygonPending = null;
+  tool.moveStart = null;
+  tool.active = name;
+  document.querySelectorAll(".draw-tool-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tool === name);
+  });
+  const statusMsg = {
+    "select": "Select tool · click an item to select/deselect",
+    "line": "Line tool · click 2 points",
+    "circle": "Circle tool · click 2 points (diameter endpoints)",
+    "polygon": "Polygon tool · left-click vertices · right-click (or Finish) to close",
+    "move": "Move tool · select items first, then drag on canvas"
+  };
+  setStatus(statusMsg[name]);
+  render();
+}
+
+function setStatus(msg){ document.getElementById("drawStatus").textContent = msg; }
+
+function updateInfo(){
+  document.getElementById("infoItems").textContent = model.items.length;
+  document.getElementById("infoSelected").textContent = model.items.filter(i=>i.selected).length;
+  document.getElementById("infoUndo").textContent = undo.undoStack.length;
+  document.getElementById("infoRedo").textContent = undo.redoStack.length;
+}
+
+// VIEW — canvas rendering
+function sizeCanvas(){
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.floor(r.width * dpr);
+  canvas.height = Math.floor(r.height * dpr);
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  render();
+}
+
+function render(){
+  const r = canvas.getBoundingClientRect();
+  ctx2d.clearRect(0, 0, r.width, r.height);
+  // Subtle grid background
+  ctx2d.save();
+  ctx2d.strokeStyle = "rgba(108,180,238,0.06)";
+  ctx2d.lineWidth = 1;
+  for (let x=0; x<r.width; x+=24){ ctx2d.beginPath(); ctx2d.moveTo(x,0); ctx2d.lineTo(x,r.height); ctx2d.stroke(); }
+  for (let y=0; y<r.height; y+=24){ ctx2d.beginPath(); ctx2d.moveTo(0,y); ctx2d.lineTo(r.width,y); ctx2d.stroke(); }
+  ctx2d.restore();
+
+  // Render every Item
+  for (const it of model.items){
+    drawItem(it);
+  }
+
+  // Render in-flight previews (rubber-band)
+  if (tool.active === "line" && tool.linePending){
+    ctx2d.save();
+    ctx2d.strokeStyle = "rgba(108,180,238,0.55)";
+    ctx2d.setLineDash([4, 4]);
+    ctx2d.lineWidth = 1.5;
+    ctx2d.beginPath();
+    ctx2d.moveTo(tool.linePending.x, tool.linePending.y);
+    ctx2d.lineTo(tool.mouse.x, tool.mouse.y);
+    ctx2d.stroke();
+    ctx2d.restore();
+    drawDot(tool.linePending, "var(--neon-magenta)");
+  }
+  if (tool.active === "circle" && tool.circlePending){
+    const p1 = tool.circlePending;
+    const p2 = tool.mouse;
+    const center = {x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2};
+    const radius = Math.hypot(p2.x-p1.x, p2.y-p1.y) / 2;
+    ctx2d.save();
+    ctx2d.strokeStyle = "rgba(108,180,238,0.55)";
+    ctx2d.setLineDash([4, 4]);
+    ctx2d.lineWidth = 1.5;
+    ctx2d.beginPath();
+    ctx2d.arc(center.x, center.y, radius, 0, Math.PI*2);
+    ctx2d.stroke();
+    ctx2d.restore();
+    drawDot(p1, "var(--neon-magenta)");
+  }
+  if (tool.active === "polygon" && tool.polygonPending){
+    const v = tool.polygonPending.vertices;
+    ctx2d.save();
+    ctx2d.strokeStyle = "rgba(108,180,238,0.9)";
+    ctx2d.lineWidth = 2;
+    ctx2d.beginPath();
+    for (let i=0; i<v.length; i++){
+      if (i === 0) ctx2d.moveTo(v[i].x, v[i].y); else ctx2d.lineTo(v[i].x, v[i].y);
+    }
+    ctx2d.stroke();
+    // dashed preview line to current mouse
+    if (v.length > 0){
+      ctx2d.strokeStyle = "rgba(255,107,157,0.55)";
+      ctx2d.setLineDash([4, 4]);
+      ctx2d.beginPath();
+      ctx2d.moveTo(v[v.length-1].x, v[v.length-1].y);
+      ctx2d.lineTo(tool.mouse.x, tool.mouse.y);
+      ctx2d.stroke();
+    }
+    ctx2d.restore();
+    v.forEach(p => drawDot(p, "var(--neon-magenta)"));
+  }
+  if (tool.active === "move" && tool.moveStart){
+    // Show a faint dashed arrow from start to current mouse
+    ctx2d.save();
+    ctx2d.strokeStyle = "rgba(255,107,157,0.6)";
+    ctx2d.setLineDash([6, 4]);
+    ctx2d.lineWidth = 1.5;
+    ctx2d.beginPath();
+    ctx2d.moveTo(tool.moveStart.x, tool.moveStart.y);
+    ctx2d.lineTo(tool.mouse.x, tool.mouse.y);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+}
+
+function drawItem(it){
+  ctx2d.save();
+  const stroke = it.selected ? "#FF6B9D" : "#6CB4EE";
+  const fill = it.selected ? "rgba(255,107,157,0.08)" : "rgba(108,180,238,0.06)";
+  ctx2d.strokeStyle = stroke;
+  ctx2d.lineWidth = it.selected ? 2.5 : 2;
+  if (it.type === "line"){
+    ctx2d.beginPath();
+    ctx2d.moveTo(it.p1.x, it.p1.y);
+    ctx2d.lineTo(it.p2.x, it.p2.y);
+    ctx2d.stroke();
+  } else if (it.type === "circle"){
+    ctx2d.beginPath();
+    ctx2d.arc(it.center.x, it.center.y, it.radius, 0, Math.PI*2);
+    ctx2d.fillStyle = fill;
+    ctx2d.fill();
+    ctx2d.stroke();
+    // tiny center dot
+    drawDot(it.center, it.selected ? "#FF6B9D" : "rgba(108,180,238,0.6)", 2);
+  } else if (it.type === "polygon"){
+    if (it.vertices.length === 0){ ctx2d.restore(); return; }
+    ctx2d.beginPath();
+    for (let i=0; i<it.vertices.length; i++){
+      const v = it.vertices[i];
+      if (i === 0) ctx2d.moveTo(v.x, v.y); else ctx2d.lineTo(v.x, v.y);
+    }
+    ctx2d.closePath();
+    ctx2d.fillStyle = fill;
+    ctx2d.fill();
+    ctx2d.stroke();
+  }
+  ctx2d.restore();
+}
+function drawDot(p, color, radius=3){
+  ctx2d.save();
+  ctx2d.fillStyle = color;
+  ctx2d.beginPath();
+  ctx2d.arc(p.x, p.y, radius, 0, Math.PI*2);
+  ctx2d.fill();
+  ctx2d.restore();
+}
+
+function getCanvasPoint(e){
+  const r = canvas.getBoundingClientRect();
+  return {x: e.clientX - r.left, y: e.clientY - r.top};
+}
+
+// MOUSE EVENTS — each tool has its own handler
+canvas.addEventListener("mousemove", e => {
+  tool.mouse = getCanvasPoint(e);
+  if (tool.linePending || tool.circlePending || tool.polygonPending || tool.moveStart) render();
+});
+
+canvas.addEventListener("contextmenu", e => {
+  e.preventDefault(); // disable browser right-click menu
+  if (tool.active === "polygon" && tool.polygonPending && tool.polygonPending.vertices.length >= 2){
+    finishPolygon();
+  }
+});
+
+canvas.addEventListener("mousedown", e => {
+  const p = getCanvasPoint(e);
+  const isRight = e.button === 2;
+
+  // POLYGON: right-click finishes
+  if (tool.active === "polygon" && isRight){
+    if (tool.polygonPending && tool.polygonPending.vertices.length >= 2) finishPolygon();
+    return;
+  }
+
+  if (tool.active === "move" && model.items.some(i => i.selected)){
+    tool.moveStart = p;
+    return;
+  }
+});
+
+canvas.addEventListener("mouseup", e => {
+  if (tool.active === "move" && tool.moveStart){
+    const p = getCanvasPoint(e);
+    const dx = p.x - tool.moveStart.x;
+    const dy = p.y - tool.moveStart.y;
+    tool.moveStart = null;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1){ render(); return; }
+    const selected = model.items.filter(i => i.selected);
+    const cmd = moveCommand(selected, dx, dy);
+    cmd.execute();
+    undo.push(cmd);
+    model.notify();
+    setStatus(`Translated ${selected.length} item(s) by (${Math.round(dx)}, ${Math.round(dy)})`);
+  }
+});
+
+canvas.addEventListener("click", e => {
+  if (e.button !== 0) return; // only left-click
+  const p = getCanvasPoint(e);
+
+  if (tool.active === "select"){
+    // Hit-test: toggle selection on first matching item
+    for (let i = model.items.length - 1; i >= 0; i--){
+      if (itemIncludes(model.items[i], p)){
+        model.items[i].selected = !model.items[i].selected;
+        render(); updateInfo();
+        return;
+      }
+    }
+    // Click empty: clear all selections
+    model.items.forEach(i => i.selected = false);
+    render(); updateInfo();
+    return;
+  }
+
+  if (tool.active === "line"){
+    if (!tool.linePending){
+      tool.linePending = p;
+      setStatus("Line tool · click 2nd point");
+    } else {
+      const line = makeLine(tool.linePending, p);
+      const cmd = lineCommand(line);
+      cmd.execute();
+      undo.push(cmd);
+      tool.linePending = null;
+      setTool("select");
+    }
+    render();
+    return;
+  }
+
+  if (tool.active === "circle"){
+    if (!tool.circlePending){
+      tool.circlePending = p;
+      setStatus("Circle tool · click 2nd point (other end of diameter)");
+    } else {
+      const p1 = tool.circlePending;
+      const center = {x:(p1.x+p.x)/2, y:(p1.y+p.y)/2};
+      const radius = Math.hypot(p.x-p1.x, p.y-p1.y) / 2;
+      const circle = makeCircle(center, radius);
+      const cmd = circleCommand(circle);
+      cmd.execute();
+      undo.push(cmd);
+      tool.circlePending = null;
+      setTool("select");
+      setStatus(`Circle drawn · center (${Math.round(center.x)}, ${Math.round(center.y)}) radius ${Math.round(radius)}`);
+    }
+    render();
+    return;
+  }
+
+  if (tool.active === "polygon"){
+    if (!tool.polygonPending){
+      tool.polygonPending = { vertices: [p] };
+      setStatus("Polygon · left-click more vertices, right-click to finish");
+    } else {
+      tool.polygonPending.vertices.push(p);
+      setStatus(`Polygon · ${tool.polygonPending.vertices.length} vertices · right-click to finish`);
+    }
+    render();
+    return;
+  }
+});
+
+function finishPolygon(){
+  if (!tool.polygonPending) return;
+  const v = tool.polygonPending.vertices;
+  if (v.length >= 2){
+    const poly = makePolygon(v);
+    const cmd = polygonCommand(poly);
+    cmd.execute();
+    undo.push(cmd);
+    setStatus(`Polygon finished · ${v.length} vertices`);
+  }
+  tool.polygonPending = null;
+  setTool("select");
+  render();
+}
+
+// Toolbar wiring
+document.querySelectorAll(".draw-tool-btn").forEach(b => {
+  b.addEventListener("click", () => setTool(b.dataset.tool));
+});
+document.getElementById("finishPolyBtn").addEventListener("click", finishPolygon);
+document.getElementById("undoBtn").addEventListener("click", () => undo.undo());
+document.getElementById("redoBtn").addEventListener("click", () => undo.redo());
+document.getElementById("deleteBtn").addEventListener("click", () => {
+  const sel = model.items.filter(i => i.selected);
+  if (sel.length === 0) return;
+  const cmd = deleteCommand(sel);
+  cmd.execute();
+  undo.push(cmd);
+  model.notify();
+  setStatus(`Deleted ${sel.length} item(s)`);
+});
+document.getElementById("clearBtn").addEventListener("click", () => {
+  model.items = [];
+  undo.undoStack = []; undo.redoStack = [];
+  render(); updateInfo(); setStatus("Canvas cleared");
+});
+
+window.addEventListener("resize", () => { if (current === 15) sizeCanvas(); });
+sizeCanvas();
+updateInfo();
+
+// ─────────────────────────────────────────────
+// MVC SEQUENCE WALKER DEMO (Slide 17)
+// ─────────────────────────────────────────────
+const SEQUENCES = {
+  circle:  MOCK.sequence_circle,
+  polygon: MOCK.sequence_polygon,
+  move:    MOCK.sequence_move,
+};
+
+let activeFeat = "circle";
+let visibleSteps = 0;
+let autoPlayTimer = null;
+
+function renderMVC(){
+  const seq = SEQUENCES[activeFeat];
+  const total = seq.length;
+  if (visibleSteps > total) visibleSteps = total;
+
+  const html = seq.map((step, i) => {
+    const cls = i < visibleSteps ? "visible" : "";
+    const srcClass = `mvc-src-${step.src}`;
+    const dstDisplay = step.dst === "self" ? `<span class="mvc-src-${step.src}">${step.src}</span> <span style="color:var(--soft);">⟲ self</span>` : `<span class="${srcClass}">${step.src}</span> <span style="color:var(--soft);">→</span> <span class="mvc-src-${step.dst}">${step.dst}</span>`;
+    return `<div class="mvc-step-row ${cls}">
+      <div class="mvc-step-num">${(i+1).toString().padStart(2, '0')}</div>
+      <div class="mvc-step-line">${dstDisplay} <span style="color:var(--soft);">::</span> ${step.msg}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("mvcFrame").innerHTML = html;
+}
+
+function stopAuto(){ if (autoPlayTimer){ clearInterval(autoPlayTimer); autoPlayTimer = null; } }
+
+document.querySelectorAll(".mvc-tab").forEach(t => {
+  t.addEventListener("click", () => {
+    stopAuto();
+    activeFeat = t.dataset.feat;
+    visibleSteps = SEQUENCES[activeFeat].length; // show all on tab switch
+    document.querySelectorAll(".mvc-tab").forEach(x => x.classList.toggle("active", x === t));
+    renderMVC();
+  });
+});
+
+document.getElementById("mvcNext").addEventListener("click", () => {
+  stopAuto();
+  if (visibleSteps < SEQUENCES[activeFeat].length) visibleSteps++;
+  renderMVC();
+});
+document.getElementById("mvcPrev").addEventListener("click", () => {
+  stopAuto();
+  if (visibleSteps > 0) visibleSteps--;
+  renderMVC();
+});
+document.getElementById("mvcReset").addEventListener("click", () => {
+  stopAuto();
+  visibleSteps = 0;
+  renderMVC();
+});
+document.getElementById("mvcAuto").addEventListener("click", () => {
+  stopAuto();
+  visibleSteps = 0;
+  renderMVC();
+  autoPlayTimer = setInterval(() => {
+    if (visibleSteps < SEQUENCES[activeFeat].length){
+      visibleSteps++;
+      renderMVC();
+    } else {
+      stopAuto();
+    }
+  }, 500);
+});
+
+visibleSteps = SEQUENCES.circle.length;
+renderMVC();
+
+// ─────────────────────────────────────────────
+// TEST TABLE (Slide 20)
+// ─────────────────────────────────────────────
+function renderTestTable(){
+  const tbody = document.getElementById("testTableBody");
+  if (!tbody) return;
+  const featColor = { "Circle": "#6CB4EE", "Polygon": "#3498db", "Move": "#FF6B9D" };
+  tbody.innerHTML = MOCK.tests.map(t => `
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;color:#8aa5c4;">${t.id}</td>
+      <td><span style="color:${featColor[t.feature]};font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.04em;">${t.feature}</span></td>
+      <td style="font-size:13px;">${t.scenario}</td>
+      <td style="font-size:12px;color:#8aa5c4;">${t.expected}</td>
+      <td><span style="color:#39ff14;font-weight:800;font-family:'JetBrains Mono',monospace;">✓ ${t.result}</span></td>
+    </tr>
+  `).join("");
+}
+renderTestTable();
+
+// ── INIT ────────────────────────────────────
+go(0);
+</script>
+</body>
+</html>
